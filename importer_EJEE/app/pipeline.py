@@ -197,7 +197,9 @@ def write_config(job: dict, ejee_db: str, uploads: str) -> Path:
         "run_dir": run.relative_to(ROOT).as_posix(), "native_figure_cleanup": True,
         # Direct mode: a question Node 3 declined to tag is published untagged
         # and goes to PaperLab's Tagging Inbox instead of blocking the part.
-        "allow_untagged": True}, indent=1), encoding="utf-8")
+        "allow_untagged": True,
+        # Edge-uncertain crops get up to 5 correction rounds (was importer default 2).
+        "max_edge_gate_rounds": 5}, indent=1), encoding="utf-8")
     return cfg_path
 
 
