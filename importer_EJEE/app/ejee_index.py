@@ -456,10 +456,12 @@ ANSWERED_ONLY_SOURCES = ("Hibbeler Dynamics 14e", "Savchenko · Problems in Phys
 
 
 def in_answered_only(source: str) -> bool:
-    """Hibbeler/Savchenko/Meriam exact names, plus every SBT source."""
+    """Hibbeler/Savchenko/Meriam exact names, plus every SBT and PYQ+ source."""
     if source in ANSWERED_ONLY_SOURCES:
         return True
     low = (source or "").lower()
+    if low.startswith("pyq+"):
+        return True
     return low == "sbtv1" or low.startswith("sbt ") or low.startswith("sbt-") or " sbt " in f" {low} "
 
 
