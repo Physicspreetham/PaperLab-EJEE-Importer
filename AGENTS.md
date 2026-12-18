@@ -82,6 +82,30 @@ through the API (or through the local `merge` CLI on a machine with archive
 access). Keep EJEE databases, upload trees, source PDFs, run directories, and
 other heavy intermediates out of the server path and out of Git.
 
+## This is a hosted website for server use, not a local desktop app
+
+**Rule.** PaperLab is a hosted web application used by multiple people on
+different devices. Treat the server as the single source of truth for archive
+data, queue/job state, cart, builder drafts, settings, and library data. A
+change made on one device or by one user must be immediately available from
+the hosted instance on every other device; never require manually sending
+data, transferring processed files, or exporting/importing state between
+devices to keep them in sync.
+
+Design features server-first:
+- Persist shared state in the backend database/storage and expose it through
+  authenticated API endpoints.
+- Keep API keys, provider secrets, and admin credentials on the server only —
+  never in frontend code, browser storage, downloads, or logs.
+- Use client-side storage only for non-canonical UI preferences (for example
+  theme or open panels), never as the only copy of shared data.
+- Build responsive layouts that work from phones and desktops against the same
+  hosted server; do not add desktop-app shells, local-only workflows, or
+  instructions that ask a user to move files between machines by hand.
+- Importer/conversion CLIs remain separate operator tools, but ordinary
+  Archive/Search/Cart/Builder/Settings use happens directly on the hosted
+  instance.
+
 ## Ship only features that are ready for deployment
 
 Keep changes scoped to the request. Do not add temporary features,
