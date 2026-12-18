@@ -29,7 +29,9 @@ in JSON are relative to the JSON file; `run_dir` is relative to
 `importer_EJEE/`. Use forward slashes in Windows JSON paths.
 
 Planning, review, repair, verification and merge do not call the model.
-Only **extract** and **classify** require `META_API_KEY` and incur charges.
+Only **extract** and **classify** require a configured LLM provider key
+(see [LLM provider configuration](../README.md#llm-provider-configuration);
+the OpenCode default uses `OPENCODE_API_KEY`) and incur charges.
 Start with one part, review it, then decide whether to scale up.
 
 ## 1. Plan and stage

@@ -4,8 +4,9 @@ Builds runs/pilot-review/ from COPIES of each run (one paper per part, new
 IDs), then serves the unchanged upstream backend + built frontend on loopback.
 The public reading routes are not authenticated: do not expose this server.
 
-* the server never sees an LLM key: META_API_KEY is forced empty and the
-  config is a copy with no .env beside it, so no job can spend money;
+* the server never sees an LLM key: provider key env vars are forced empty,
+  config.py's LLM access disable flag is set, and the config copy has no
+  .env beside it, so no job can spend money;
 * a non-default admin password is required (PAPERLAB_ADMIN_PASSWORD);
 * only run copies are served: never the EJEE source DB/uploads, never the
   archive, never the run folders themselves.
@@ -127,7 +128,12 @@ def main():
     if not (REPO / "frontend" / "build" / "index.html").is_file():
         raise SystemExit("frontend/build missing: run npm ci && npm run build in frontend/")
     review = ROOT / "runs" / "pilot-review"
-    os.environ["META_API_KEY"] = ""  # never loadable: config copy has no .env beside it
+    # Never loadable: config copy has no .env beside it and keys are disabled.
+    for key in ("LLM_API_KEY", "OPENCODE_API_KEY", "OPENCODE_GO_API_KEY",
+                "OPENAI_API_KEY", "OPENAI_COMPATIBLE_API_KEY",
+                "CUSTOM_API_KEY", "META_API_KEY", "LLM_API_KEY_ENV"):
+        os.environ[key] = ""
+    os.environ["PAPERLAB_DISABLE_LLM"] = "1"
     if not args.no_build:
         import glob as _glob
         import re

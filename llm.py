@@ -1,7 +1,9 @@
 """LLM factory for the LangGraph agents (Phase 1 now, Phase 2 later).
 
 Single construction point so every node shares one model/endpoint config,
-read from config.py (config.yaml > env > defaults; key from .env).
+read from config.py (provider presets < config.yaml < env; key from .env).
+Works with OpenCode's OpenAI-compatible API, OpenAI v1, and any other
+OpenAI-compatible endpoint.
 
 All model calls should go through :func:`invoke_with_retry`, which rides
 out rate limits (429) and transient 5xx/timeouts with exponential backoff
@@ -13,6 +15,7 @@ from __future__ import annotations
 
 import random
 import time
+import uuid
 
 import config
 from langchain_openai import ChatOpenAI
@@ -27,27 +30,40 @@ _RETRYABLE_NAMES = frozenset({
     "InternalServerError", "ServiceUnavailableError", "TimeoutError",
     "ConnectError", "ReadTimeout", "PoolTimeout",
 })
+_OPENCODE_SESSION_ID = f"ses_{uuid.uuid4().hex}"
+def _is_usable_key(key: str | None) -> bool:
+    return config.is_usable_api_key(key)
 
 
 def get_llm() -> ChatOpenAI:
-    """Build the ChatOpenAI client for Muse Spark 1.3.
+    """Build the ChatOpenAI client for the configured provider.
 
     Raises:
-        RuntimeError: If META_API_KEY is missing/placeholder (fill in .env).
+        RuntimeError: If the provider's API key is missing/placeholder
+            (fill in .env) or LLM access is disabled.
     """
-    if not config.LLM_API_KEY or "paste-your-key" in config.LLM_API_KEY:
+    if not _is_usable_key(config.LLM_API_KEY):
+        env_name = getattr(config, "LLM_API_KEY_ENV", "LLM_API_KEY")
+        provider = getattr(config, "LLM_PROVIDER", "configured")
         raise RuntimeError(
-            "META_API_KEY is missing or still a placeholder -- "
-            "copy .env.example to .env and paste your key."
+            f"LLM API key for provider {provider!r} is missing or still a "
+            f"placeholder -- set {env_name} (or LLM_API_KEY) in .env. "
+            "See .env.example and README 'LLM provider configuration'."
         )
-    return ChatOpenAI(
-        model_name=config.LLM_MODEL,
-        openai_api_base=config.LLM_BASE_URL,
-        openai_api_key=config.LLM_API_KEY,
-        use_responses_api=config.LLM_USE_RESPONSES_API,
-        reasoning_effort=config.LLM_REASONING_EFFORT,
-        temperature=0,
-    )
+    kwargs = {
+        "model_name": config.LLM_MODEL,
+        "openai_api_base": config.LLM_BASE_URL,
+        "openai_api_key": config.LLM_API_KEY,
+        "use_responses_api": config.LLM_USE_RESPONSES_API,
+        "reasoning_effort": config.LLM_REASONING_EFFORT,
+        "temperature": 0,
+    }
+    # OpenCode Console uses a stable session header to route a conversation
+    # consistently and reuse its prompt cache; Go requires it.
+    if getattr(config, "LLM_PROVIDER", "") in ("opencode", "opencode-go"):
+        session_id = getattr(config, "LLM_SESSION_ID", "") or _OPENCODE_SESSION_ID
+        kwargs["default_headers"] = {"x-opencode-session": session_id}
+    return ChatOpenAI(**kwargs)
 
 
 def _is_retryable(exc: BaseException) -> bool:

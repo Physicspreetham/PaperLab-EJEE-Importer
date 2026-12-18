@@ -1,8 +1,9 @@
 # Single source of truth for pipeline filesystem wiring.
 #
 # Precedence (highest wins): explicit environment variables
-# (PHYSICS_ARCHIVE_DB / PHYSICS_OUTPUT_BASE / LLM_*) > this file > built-in defaults.
-# Secrets never live here -- META_API_KEY belongs in .env (see .env.example).
+# (PHYSICS_ARCHIVE_DB / PHYSICS_OUTPUT_BASE / LLM_*) > this file > built-in
+# provider defaults. Secrets never live here -- API keys belong in .env
+# (see .env.example).
 # Every entry point (preflight.py, the future LangGraph launcher, tests)
 # goes through config.py, so pre-flight and graph workers always agree on
 # which database file and which Outputs tree a paper_id refers to.
@@ -12,17 +13,32 @@
 database_path: ./physics_archive.db
 outputs_dir: ./Outputs
 
-# LLM used by the LangGraph agents (OpenAI-compatible endpoint).
-# For langchain-openai ChatOpenAI: base "https://api.meta.ai/v1" (the client
-# appends /chat/completions, or /responses when use_responses_api is true).
-# NOTE: ".../v1/responses" is the full Responses endpoint path, NOT the base.
+# LLM used by the LangGraph agents (OpenAI-compatible Chat Completions /
+# Responses endpoint). Choose a provider preset and optionally override its
+# model/endpoint:
+#
+#   provider: opencode            # default; key: OPENCODE_API_KEY
+#             base https://opencode.ai/inference/openai/v1
+#   provider: opencode-go         # key: OPENCODE_GO_API_KEY
+#             base https://opencode.ai/inference/go/openai/v1
+#   provider: openai              # key: OPENAI_API_KEY
+#             base https://api.openai.com/v1
+#   provider: openai-compatible   # aliases: custom, compatible
+#             key: OPENAI_COMPATIBLE_API_KEY
+#             requires explicit model and base_url (any OpenAI v1 server)
+#
+# Any other provider name is treated as custom and requires explicit model
+# and base_url too; its key env defaults to <PROVIDER>_API_KEY (for example
+# GROQ_API_KEY). LLM_API_KEY is accepted for every provider and overrides
+# the provider-specific key env. The model and base_url below are opt-in
+# overrides; leaving them unset uses the selected provider preset.
 llm:
-  model: muse-spark-1.3-contributor
-  base_url: https://api.meta.ai/v1
+  provider: opencode
+  # model: deepseek-v4.1-flash
+  # base_url: https://opencode.ai/inference/openai/v1
   use_responses_api: false
-  # Reasoning budget: low/medium/high. Measured on this endpoint:
-  # low roughly halves reasoning tokens vs default on substantive tasks.
-  # Transcription is not reasoning-heavy; raise if drafts get sloppy.
+  # Reasoning budget: low/medium/high; leave blank to omit for models that
+  # do not support reasoning effort. Transcription is not reasoning-heavy.
   reasoning_effort: low
   # Rate-limit riding: total attempts per model call, first backoff step,
   # and cumulative wait ceiling. Defaults absorb a storm for ~5 minutes
@@ -38,7 +54,8 @@ topics:
   # topic in the Chaitanya teaching schedule to main (ties use model order).
   primary_mode: 2
 
-# Optional price-per-million-tokens for the run cost line.
+# Optional price-per-million-tokens for the run cost line (USD). Set these
+# to your selected provider/model's current rates.
 pricing:
   input_per_mtok: 0.10
   cache_read_per_mtok: 0.002

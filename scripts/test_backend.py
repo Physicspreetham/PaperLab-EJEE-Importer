@@ -21,7 +21,14 @@ if __name__ == "__main__":
             "TEMP": folder,
             "TMP": folder,
             "PYTHONUTF8": "1",
+            "LLM_API_KEY": "",
+            "OPENCODE_API_KEY": "",
+            "OPENCODE_GO_API_KEY": "",
+            "OPENAI_API_KEY": "",
+            "OPENAI_COMPATIBLE_API_KEY": "",
+            "CUSTOM_API_KEY": "",
             "META_API_KEY": "",
+            "LLM_API_KEY_ENV": "",
             "LANGSMITH_TRACING": "false",
         }
         sys.exit(subprocess.run(

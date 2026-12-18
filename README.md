@@ -17,7 +17,7 @@ basis.**
 |---|---|
 | Run the app, upload PDFs, or browse an existing archive | [Git](https://git-scm.com/downloads) to get the code, [Python 3.12](https://www.python.org/downloads/) and the packages in `requirements.txt`. Python includes SQLite; the packages include PDF handling. No separate database or PDF server. |
 | Build or develop the frontend | [Node.js 24 LTS](https://nodejs.org/en/download) with npm. Node is needed where you **build**, not where you serve an already-built `frontend/build/`. Node 18 does not meet the frontend's dependency requirements. |
-| Index, extract, or automatically tag questions | A project-authorized **Meta API key** and outbound access to the model endpoint. Browse, edit, build papers, print, and export without an AI key. |
+| Index, extract, or automatically tag questions | A project-authorized **LLM provider API key** (OpenCode by default, or OpenAI / any OpenAI-compatible endpoint) and outbound access to its API. Browse, edit, build papers, print, and export without an AI key. |
 | Print or save a PDF | Your **client browser**. In Paper Builder, click **Print / PDF**, then choose **Save as PDF** (or **Microsoft Print to PDF** on Windows). No browser or TeX install on the server. |
 | Download editable Word files | The pinned **Pandoc** binary is installed by the Python requirements on macOS and Linux (x64 and arm64) and Windows (x64 Python). See [Word converter setup](#word-converter-setup) for other targets. Microsoft Word is not required on the server. |
 | Use **Render as image** for TeX | Optional: install [Tectonic](https://tectonic-typesetting.github.io/en-US/install) **on the API host** and put its executable on `PATH`. The TeX bundle may download on first use. Normal KaTeX rendering and export do not use Tectonic. |
@@ -73,16 +73,102 @@ can download it and create the venv: use `uv venv --python 3.12 --seed .venv`
 in place of the first command, then continue with the same pip step.
 
 Copy `.env.example` only on a fresh install; keep your existing `.env` when
-upgrading. Set a strong archivist password before hosting. Leave `META_API_KEY`
+upgrading. Set a strong archivist password before hosting. Leave the LLM key
 blank unless you need the AI pipeline.
 
 ```ini
 PAPERLAB_ADMIN_PASSWORD=choose-a-strong-password
-META_API_KEY=
+OPENCODE_API_KEY=
 ```
 
 Configuration defaults live in `config.yaml`; `.env` or the process
 environment can override them. Never commit `.env`.
+
+### LLM provider configuration
+
+PaperLab calls any OpenAI-compatible Chat Completions endpoint. The built-in
+default is **OpenCode** (no Meta-specific setup is assumed). Choose a provider
+with `llm.provider` in `config.yaml` or the `LLM_PROVIDER` environment variable:
+
+| Provider | Base URL | API key env | Default model |
+|---|---|---|---|
+| `opencode` (default) | `https://opencode.ai/inference/openai/v1` | `OPENCODE_API_KEY` | `deepseek-v4.1-flash` |
+| `opencode-go` | `https://opencode.ai/inference/go/openai/v1` | `OPENCODE_GO_API_KEY` (fallback: `OPENCODE_API_KEY`) | `deepseek-v4.1-flash` |
+| `openai` | `https://api.openai.com/v1` | `OPENAI_API_KEY` | `gpt-5.4-mini` |
+| `openai-compatible` (aliases `custom`, `compatible`) | required `LLM_BASE_URL` | `OPENAI_COMPATIBLE_API_KEY` (fallbacks: `CUSTOM_API_KEY`, `OPENAI_API_KEY`) | required `LLM_MODEL` |
+
+Any other provider name is treated as a custom OpenAI-compatible provider: set
+`LLM_BASE_URL` and `LLM_MODEL`, and provide its key as `<PROVIDER>_API_KEY`
+(for example `GROQ_API_KEY`; fallbacks: `CUSTOM_API_KEY`, `OPENAI_API_KEY`)
+or the generic `LLM_API_KEY`. Local endpoints that ignore the key still need
+a placeholder value such as `LLM_API_KEY=local`.
+
+**OpenCode (default)**
+
+```ini
+# .env
+OPENCODE_API_KEY=oc_sk_your_key
+```
+
+```yaml
+# config.yaml (optional; this is already the default)
+llm:
+  provider: opencode
+```
+
+**OpenCode Go**
+
+```ini
+# .env
+OPENCODE_GO_API_KEY=oc_sk_your_key
+```
+
+**OpenAI v1**
+
+```ini
+# .env
+LLM_PROVIDER=openai
+OPENAI_API_KEY=sk-your_key
+# LLM_MODEL=gpt-5.4-mini   # optional override
+```
+
+**Any other OpenAI-compatible endpoint**
+
+```ini
+# .env
+LLM_PROVIDER=openai-compatible
+LLM_BASE_URL=http://127.0.0.1:11434/v1
+LLM_MODEL=your-model
+OPENAI_COMPATIBLE_API_KEY=local
+# Or use CUSTOM_API_KEY / OPENAI_API_KEY / LLM_API_KEY instead.
+```
+
+A named custom provider such as `groq` uses its own variable
+(`GROQ_API_KEY`; fallback `CUSTOM_API_KEY`, then `OPENAI_API_KEY`).
+
+**Admin Settings page:** after logging in as archivist, open `/settings` to
+choose the provider, model, base URL, API mode (Chat Completions or Responses),
+and reasoning effort. Saving writes the non-secret fields to `config.yaml` and
+applies them to subsequent model calls without restarting the server. The
+write-only API key form stores the active provider's key in `.env` (owner-only
+permissions where supported) and never returns or redisplays the value. The
+page also shows when an environment variable overrides a saved value.
+
+**Precedence and overrides:** explicit environment variables > `config.yaml` >
+provider preset. `LLM_MODEL`, `LLM_BASE_URL`, `LLM_USE_RESPONSES_API`, and
+`LLM_REASONING_EFFORT` (set blank to omit) override the preset. Each provider
+reads its dedicated key variable first, then the documented fallbacks. The
+generic `LLM_API_KEY` overrides every provider-specific key env, and
+`LLM_API_KEY_ENV` selects a custom key variable name. OpenCode model IDs
+copied from OpenCode config (`opencode/<id>`) are normalized to the bare API
+ID.
+
+**Secrets:** API keys belong only in `.env` or the process environment, never
+in `config.yaml`. Startup diagnostics (`config.as_dict()`) and error messages
+report only the provider, the expected key env name, and whether a key is set;
+they never log or include the key itself. To keep an existing Meta endpoint,
+set `LLM_PROVIDER=openai-compatible`, `LLM_BASE_URL`, `LLM_MODEL`, and
+`LLM_API_KEY_ENV=META_API_KEY` (or move the key to `LLM_API_KEY`).
 
 ### Word converter setup
 
@@ -311,7 +397,7 @@ and tex, `data/archive/`, or the 2 DB-referenced `*_solsplit.pdf` files
 | Symptom | Fix |
 |---|---|
 | `ModuleNotFoundError` | Use the venv Python from the run commands and reinstall `requirements.txt` |
-| `META_API_KEY is ... placeholder` | Set a valid `.env` key if you want to run indexing, extraction, or auto-tagging |
+| `LLM API key ... missing/placeholder` | Set the provider's key env in `.env` (`OPENCODE_API_KEY` by default, `OPENCODE_GO_API_KEY` for OpenCode Go, `OPENAI_API_KEY` for OpenAI, `OPENAI_COMPATIBLE_API_KEY` or `CUSTOM_API_KEY` for other OpenAI-compatible endpoints, or `LLM_API_KEY` for any provider) if you want to run indexing, extraction, or auto-tagging |
 | Frontend shows API errors / `401` | Backend not running, or wrong cwd — restart uvicorn from repo root |
 | Word export unavailable | Reinstall the Python requirements, or verify `PAPERLAB_PANDOC` and `pandoc --version` using the [Word setup](#word-converter-setup) |
 | Logged out after restart | Expected — sessions are in-memory, log in again |

@@ -188,7 +188,7 @@ the saved TeX and every crop against the source, not just the `"ok"` flag.
 ```bash
 python -m custom_importer check   --workspace work/irodov          # must say "ready": true
 python -m custom_importer classify --workspace work/irodov          # optional: PaperLab Node 3 topics
-                                                                    #   + difficulty (needs META_API_KEY; costs API calls)
+                                                                    #   + difficulty (needs configured LLM key; costs API calls)
 python -m custom_importer summary --workspace work/irodov
 python -m custom_importer export --workspace work/irodov --out irodov-part-3.plbundle --paper 1
 python -m paperlab_bundle inspect irodov-part-3.plbundle

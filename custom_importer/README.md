@@ -49,7 +49,7 @@ python -m custom_importer submit --workspace work/irodov --json items.jsonl
 python -m custom_importer remove --workspace work/irodov --paper 1 --number 4
 
 python -m custom_importer check --workspace work/irodov        # must say "ready": true
-python -m custom_importer classify --workspace work/irodov    # optional PaperLab Node 3 (needs META_API_KEY, costs API calls)
+python -m custom_importer classify --workspace work/irodov    # optional PaperLab Node 3 (needs configured LLM provider key, costs API calls)
 python -m custom_importer summary --workspace work/irodov
 
 python -m custom_importer export --workspace work/irodov --out irodov-p3.plbundle --paper 1

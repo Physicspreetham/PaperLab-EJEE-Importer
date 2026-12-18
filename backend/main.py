@@ -14,7 +14,7 @@ import database
 import directory_manager
 from app.pairing import reconcile_missing_sources
 from app.runs import reset_stuck_running_once
-from backend.routers import auth, bundles, export, figures, inbox, jobs, papers, search, stats, tex, topics, uploads
+from backend.routers import auth, bundles, export, figures, inbox, jobs, papers, search, settings, stats, tex, topics, uploads
 from paperlab_bundle.publication import recover_publications
 
 app = FastAPI(title="PaperLab API", version="0.1.0")
@@ -58,6 +58,7 @@ app.include_router(figures.router, prefix="/api/papers/{paper_id}/questions/{qn}
 app.include_router(stats.router, prefix="/api/stats", tags=["stats"])
 app.include_router(uploads.router, prefix="/api/uploads", tags=["uploads"])
 app.include_router(jobs.router, prefix="/api/jobs", tags=["jobs"])
+app.include_router(settings.router, prefix="/api/settings", tags=["settings"])
 app.include_router(export.router, prefix="/api/export", tags=["export"])
 
 _FRONTEND_BUILD = Path(__file__).parent.parent / "frontend" / "build"
@@ -72,7 +73,7 @@ class _FrontendFiles(StaticFiles):
             navigation = "text/html" in Headers(scope=scope).get("accept", "").lower()
             if (exc.status_code != 404 or not navigation or scope["method"] not in ("GET", "HEAD")
                     or first not in {"archive", "builder", "cart", "inbox", "intake", "lab", "ledger",
-                                     "mock", "search", "syllabus"}):
+                                     "mock", "search", "settings", "syllabus"}):
                 raise
             return await super().get_response("index.html", scope)
 

@@ -630,7 +630,7 @@ def test_llm_retryable_matches_real_openai_errors():
     from llm import _is_retryable
 
     def err(cls, status):
-        req = httpx.Request("POST", "https://api.meta.ai/v1/chat/completions")
+        req = httpx.Request("POST", "https://opencode.ai/inference/openai/v1/chat/completions")
         return cls("boom", response=httpx.Response(status, request=req), body={})
 
     assert _is_retryable(err(openai.RateLimitError, 429)) is True

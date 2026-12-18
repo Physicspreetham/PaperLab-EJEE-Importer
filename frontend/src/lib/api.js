@@ -178,4 +178,13 @@ export const api = {
 		if (cursor) q.set('cursor', cursor);
 		return request(`/search?${q.toString()}`);
 	},
+	getLLMSettings: () => request('/settings/llm'),
+	saveLLMSettings: (body) =>
+		request('/settings/llm', { method: 'PUT', body: JSON.stringify(body) }),
+	saveLLMKey: (apiKey) =>
+		request('/settings/llm/key', {
+			method: 'POST',
+			body: JSON.stringify({ api_key: apiKey })
+		}),
+	removeLLMKey: () => request('/settings/llm/key', { method: 'DELETE' }),
 };

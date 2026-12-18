@@ -15,10 +15,16 @@ def activate(run_dir):
         raise ValueError('Run directory must be inside importer_EJEE, outside reference/')
     run.mkdir(parents=True, exist_ok=True)
     from dotenv import dotenv_values
-    # The existing Meta credential is reused in memory, never copied or logged.
+    # Provider credentials are reused in memory, never copied or logged.
+    # Copy only *_API_KEY entries (plus LLM_API_KEY_ENV) so a custom provider
+    # key in .env is available without importing unrelated secrets.
     settings = dotenv_values(ROOT.parent / '.env')
-    if 'META_API_KEY' not in os.environ and settings.get('META_API_KEY'):
-        os.environ['META_API_KEY'] = settings['META_API_KEY']
+    for key, value in settings.items():
+        if not value:
+            continue
+        if key == 'LLM_API_KEY_ENV' or key.endswith('_API_KEY'):
+            if key not in os.environ:
+                os.environ[key] = value
     os.environ['PHYSICS_ARCHIVE_DB'] = str(run / 'paperlab.db')
     os.environ['PHYSICS_OUTPUT_BASE'] = str(run / 'Outputs')
     os.environ['DATA_ROOT'] = str(run / 'data')

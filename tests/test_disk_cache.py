@@ -69,6 +69,8 @@ def _seed_archive(tmp_path, monkeypatch):
     adir = tmp_path / "archive"
     adir.mkdir(parents=True, exist_ok=True)
     monkeypatch.setattr(dm, "ARCHIVE_DIR", adir)
+    # Never list the live data/cleaned cache from tests.
+    monkeypatch.setattr(dm, "CLEANED_DIR", tmp_path / "cleaned")
     return adir
 
 
